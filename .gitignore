@@ -1,0 +1,30 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.coverage
+htmlcov/
+
+# marimo
+__marimo__/
+
+# The authors' data is not ours to redistribute; replication/data/README.md
+# says where to get it.
+/replication/data/*
+!/replication/data/README.md
+
+# Everything replication/main.py and LaTeX write is rebuilt, never stored.
+/report/generated/
+/report/out/
+
+# The author block, created from authors.example.tex.
+/report/authors.tex
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

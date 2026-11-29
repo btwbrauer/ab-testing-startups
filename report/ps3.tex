@@ -1,0 +1,391 @@
+% ---------------------------------------------------------------------------
+% Problem Set 3: Replication Report, Empirical Methods HS26
+%
+% Built from the TAs' template (Problem_Set_3_4_Template.tex on OLAT). The grey
+% instructions come from \instr{...}; switch \showinstrtrue to \showinstrfalse
+% below to check the length, and before submitting.
+%
+% Everything under generated/ is written by replication/main.py: the tables,
+% the figures, and numbers.tex, which defines a macro for every number quoted
+% in the text (\TabTwoFour, \LeadTwentySix, ...). Use the macros instead of typing
+% numbers, so the report cannot drift from the code. Build with `just report`.
+% ---------------------------------------------------------------------------
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf,skip=6pt]{caption}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.25}
+% Let text fill the space around floats instead of leaving half-empty float pages.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+
+% --- Instructions ----------------------------------------------------------
+\newif\ifshowinstr
+%\showinstrtrue
+\showinstrfalse
+\newcommand{\instr}[1]{\ifshowinstr{\leavevmode\color{gray}\itshape\small [#1]\par}\fi}
+
+% --- Table notes -----------------------------------------------------------
+\newcommand{\tablenotes}[1]{\par\vspace{4pt}{\footnotesize\textit{Notes:} #1\par}}
+
+% --- Numbers from the replication -------------------------------------------
+\input{generated/numbers.tex}
+
+\title{Replication of Koning, Hasan and Chatterji (2022):\\[4pt]
+\large Experimentation and Start-up Performance:\\
+Evidence from A/B Testing}
+% authors.tex holds our names and matriculation numbers. It is not committed,
+% because the replication package is public; copy authors.example.tex to create it.
+\input{authors.tex}
+% The submission instructions want the repository link right below the names;
+% \date carries it, so the title has no date (\today would print 1980 anyway).
+\date{\normalsize Replication package: \url{https://github.com/btwbrauer/ab-testing-startups}\\[2pt]
+{\small Run \texttt{replication/main.py} to reproduce all tables, figures and numbers; the README explains the data and the structure.}}
+
+\begin{document}
+\maketitle
+
+\instr{The grey italic passages provide you with some short instructions. Please delete these passages before you submit by setting \texttt{\textbackslash showinstrfalse} in the preamble. \textbf{The report should be 5 to 7 pages long.} This includes tables and figures but excludes any references and Appendix A. \textbf{Appendix A} tries to guide you through some of the replication exercises. It \textbf{has to be filled in and submitted together with the report}. Appendix~B is only meant as a help for you, and you can delete it before submitting.}
+
+% ===========================================================================
+\section{Introduction}
+% ===========================================================================
+
+\instr{In this paragraph, you should introduce the paper and its results, as well as your evaluation and extension. Worksheet~A.1 helps you collect the key facts about the paper.}
+
+Do successful start-ups experiment more, or does experimenting make start-ups successful? This question guides our report. For Jeff Bezos the answer is clear: ``Our success at Amazon is a function of how many experiments we do per year, per month, per week, per day''~\cite{bezos}. Today any start-up can run experiments on its website with cheap A/B testing tools: show visitors two versions of a page and keep the one that works better. Koning, Hasan and Chatterji~\cite{paper} ask whether start-ups that use such tools perform better. They follow \Nfirms{} start-ups weekly from 2015 to 2019, measure performance by website visits, and see from each site's source code whether it runs an A/B testing tool. Using a two-way fixed effects regression, they find that a start-up has \TabTwoFourPct{} more visits in weeks in which it uses a tool (Table~2, column~4). The gain grows over time, and start-ups that experiment are more likely both to scale and to fail.
+
+With the authors' data and code~\cite{package} we reproduce Table~2 exactly, 17 of the 18 estimates in Figure~1, Figure~5 and the instrumental variable results. The event study (paper's Figure~2) matches only after the switch: in our version, visits already rise in the year before it. This raises doubts whether the timing of tool use is unrelated to how a start-up develops. Splitting the switching start-ups shows that the pattern comes from start-ups that stop testing, while start-ups that adopt gain little. As an extension we test whether future use of A/B testing predicts visits today. It does, so the strict exogeneity the main estimate relies on fails.
+
+% ===========================================================================
+\section{Data and Methodology}
+% ===========================================================================
+
+\subsection{Data}
+
+\instr{Worksheet~A.2 should help you understand which data you need and which adjustments you will have to make for the replication.}
+
+The sample consists of start-ups listed in Crunchbase (a database of start-ups and their funding) founded between 2008 and 2013. SimilarWeb, a web analytics company, estimates the weekly visits to each start-up's website, and BuiltWith, a service that scans the code of websites, records which web technologies the site loads each week. A start-up uses A/B testing in a week if one of ten A/B testing tools runs on its site, most often Optimizely (about 60\,\% of all weeks with a tool). The panel is balanced: \Nobs{} observations of \Nfirms{} start-ups over \Nweeks{} weeks, March 2015 to March 2019. \Adopters{} start-ups use a tool at least once. In \ZeroShare{} of the weeks a start-up has no recorded visits, so the authors use $\log(\text{visits}+1)$. Licences forbid sharing the raw data, so the package only contains the processed panel. We use it as it is and rebuild the authors' Stata code in Python with pyfixest~\cite{pyfixest} (Appendix~A.2 and A.3). Our code, with instructions to obtain the data, is public at \url{https://github.com/btwbrauer/ab-testing-startups}. We compare our numbers with the authors' accepted manuscript~\cite{paper}, the version we could access; table, figure and appendix numbers refer to it.
+
+\subsection{Empirical strategy}
+
+\instr{Think about what you need to explain the identification strategy of the authors and why they believe that it is valid. Appendix~B.1 summarizes the main points for OLS, panel data and IV designs. You can use these as a reference.}
+
+The main specification, column~4 of Table~2, is a two-way fixed effects regression for start-up $i$ in week $t$:
+\begin{equation}\label{eq:main}
+  \log(\text{Visits}_{it} + 1) = \alpha_i + \lambda_t
+    + \beta\, \text{A/B}_{it} + \gamma \log(\text{Stack}_{it} + 1)
+    + \varepsilon_{it}.
+\end{equation}
+The start-up fixed effects $\alpha_i$ absorb everything permanent about a start-up, such as its team, industry and product. The week fixed effects $\lambda_t$ absorb shocks that hit all start-ups in the same week. $\text{Stack}_{it}$, the number of web technologies on the site, controls for changes in technical sophistication. $\beta$ therefore compares a start-up's weeks with and without a tool, relative to other start-ups in the same weeks. Both adopting and dropping a tool count. $\beta$ is identified from start-ups whose tool use changes; start-ups that never or always use a tool serve as the comparison group through the week effects.
+
+This is causal only if, given the fixed effects and the control, the timing of tool use is unrelated to the error $\varepsilon_{it}$ (strict exogeneity). Put simply: start-ups that switched to A/B testing would have followed the same trend in visits as everyone else without switching.
+
+The authors back this up in three ways. Their event study shows no trend before the switch (paper's Figure~2). The result survives firm-specific linear trends (``growth fixed effects''), other transformations of visits and simple $2\times2$ comparisons that avoid the problems of staggered adoption~\cite{goodmanbacon} (Figure~\ref{fig:main}). And an instrumental variable uses the launch of Google Optimize in March 2017, which made testing easy for sites already using Google Tag Manager (Tables A7 and A8). The instrument is relevant ($F$ = \IvF{}), but it is only valid if visits of these sites did not change after March 2017 for other reasons (exclusion restriction), for example because they adopted other Google tools at the same time. The usual threats to this design are time-varying omitted variables, reverse causality and measurement error in the treatment, which fixed effects make worse.
+
+% ===========================================================================
+\section{Main Result}
+% ===========================================================================
+
+\subsection{Replication}
+
+\instr{This part should include your main replication table (Table~\ref{tab:main}) and figure(s) (at least Figure~\ref{fig:main}). Replicate at least what you consider the main column of the main results table, as well as one or two figures that visualize the result. Do your results differ? Worksheet~A.3 helps you think about why they might differ. It is fine if you cannot replicate a number exactly, as long as you understand why.}
+
+Table~\ref{tab:main} reproduces the paper's Table~2. All coefficients and standard errors match to three decimals (largest gap \TabTwoGap{}), since we use the authors' data and the same clustering and small-sample correction as Stata's \texttt{reghdfe}. The only difference is a label: the paper's Table~2 states week fixed effects for column~2, but the authors' code~\cite{package} uses firm fixed effects instead. With week fixed effects, column~2 would be \TabTwoTwoLabelled{}.
+
+Figure~\ref{fig:main} repeats all \FigOnePoints{} robustness checks of the paper's Figure~1, and 17 match to three decimals. The exception, the inverse hyperbolic sine (IHS) on the event study sample, is \IhsEventOurs{} instead of \IhsEventPrinted{}. This point should be estimated without start-up-specific trends, but the authors' code adds them. It is therefore the same regression as the growth fixed effects version, and the paper's Table~A2 shows the same estimate twice (\IhsEventPrinted{} in columns~4 and~5). With the trends, we also get \IhsEventPrinted{}. Figure~5 (our Figure~\ref{fig:scale}) and the instrumental variable estimates also match (first stage \IvFirst{}, second stage \IvTwo{}, $F$ = \IvF{}). Only the event study differs in part; we come back to it in Section~\ref{sec:threats}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{A/B testing and weekly website visits (Table 2 of the paper)}
+  \label{tab:main}
+  \input{generated/table2.tex}
+
+  \tablenotes{Dependent variable: $\log(\text{visits} + 1)$ of a start-up in a
+  week, \Nobs{} start-up weeks of \Nfirms{} start-ups over \Nweeks{} weeks.
+  Linear regressions with the fixed effects shown; standard errors clustered by
+  start-up in parentheses. *** $p<0.01$, ** $p<0.05$, * $p<0.1$. The rows
+  ``As printed in the paper'' repeat the published coefficients and standard
+  errors. Column 2 absorbs firm fixed effects, as the authors' code does; the
+  paper's table labels it with week fixed effects.}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Robustness of the main result (Figure 1 of the paper)}
+  \label{fig:main}
+  \includegraphics[width=0.6\textwidth]{generated/figure1.pdf}
+
+  \tablenotes{Coefficient on using an A/B testing tool in the specification of
+  Table~\ref{tab:main}, column 4, with 95\,\% confidence intervals from
+  standard errors clustered by start-up. Hollow diamonds: the numbers printed in
+  the paper's Tables A1 to A4. ``Growth FE'': a linear trend in weeks for
+  every start-up in addition.}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Start-ups that A/B test are more likely to scale or fail (Figure 5 of the paper)}
+  \label{fig:scale}
+  \includegraphics[width=0.62\textwidth]{generated/figure5.pdf}
+
+  \tablenotes{Linear probability models of a week falling in each visits
+  bracket, specification of Table~\ref{tab:main}, column 4. The five
+  coefficients sum to \FigFiveSum{}.}
+\end{figure}
+
+\subsection{Interpretation}
+
+\instr{Appendix~B.2 shows how to read and interpret coefficients.}
+
+With a log outcome and a dummy treatment, $100\,(e^{\beta}-1)$ is the percentage difference. Column~4 says: in weeks with an A/B tool, a start-up has \TabTwoFourPct{} more visits than in its own weeks without one, compared with other start-ups in the same weeks and holding its technology stack fixed.
+
+Firm fixed effects cut the coefficient from \TabTwoOne{} to \TabTwoThree{}, so most of the raw gap comes from better start-ups having more visits and also using the tools more. The stack control cuts it further to \TabTwoFour{}. The omitted variable bias formula from class, $\hat\beta_{\text{short}} = \hat\beta_{\text{long}} + \hat\gamma\,\hat\delta$, explains this drop exactly. The stack coefficient is $\hat\gamma=\OvbGamma$, and regressing the stack on A/B use gives $\hat\delta=\OvbDelta$. Their product, \OvbProduct{}, is the gap between columns~3 and~4. In weeks with a tool the stack is about 35\,\% larger, and a larger stack goes with more visits, so leaving it out biases $\beta$ upwards.
+
+Figure~\ref{fig:scale} uses dummies for five brackets of weekly visits as outcomes. With A/B testing, a week is about 1~percentage point more likely to have no visits, about 2~points more likely to fall in each of the two top brackets (5,000 visits or more), and less likely to fall in between. The authors read this as experiments helping start-ups learn quickly whether an idea works, so that they either scale or fail.
+
+% ===========================================================================
+\section{Critical Evaluation}
+% ===========================================================================
+
+\subsection{Threats to internal validity}\label{sec:threats}
+
+\instr{Focus on the threat(s) to internal validity you consider most important. You can prepare this section with Worksheet~A.4 and Appendix~B.1.}
+
+\textit{Time-varying omitted variables.} Fixed effects remove what stays constant about a start-up, not what changes. We see the biggest threat in a change in momentum that brings both an A/B tool and more visits, such as a funding round, a new marketing hire or a product relaunch. Call it $u_{it}$. By the formula from class, column~4 estimates $\beta + \gamma_u\,\delta_u$, where $\gamma_u$ is the effect of $u$ on log visits and $\delta_u$ the coefficient from regressing $u$ on A/B use (given the fixed effects and the stack). A funding round raises visits ($\gamma_u>0$) and makes adoption more likely ($\delta_u>0$), so the bias is positive. The stack control catches part of it, but not a growth push that leaves the stack unchanged. Reverse causality points the same way: a test needs traffic to give an answer, so growing start-ups have more reason to adopt.
+
+Two checks show how large the bias may be. First, adding a linear trend for each start-up (growth fixed effects) halves the coefficient, from \TabTwoFour{} (\TabTwoFourSE{}) to \GrowthTwfe{} (\GrowthTwfeSE{}). If start-ups on a steeper path select into testing, up to about 0.07 of the main estimate is bias. Second, we rebuilt the event study from the authors' code (Figure~\ref{fig:event}). Instead of one $\beta$, an event study estimates a separate coefficient for each month before and after the switch, each relative to the month just before it. If switchers were not already on a different path, the coefficients before the switch should be close to zero. After the switch our estimates match the paper, about \EsPostTwelve{} a year later. Before it they do not: we get \EsPreTwelve{} at month $-12$ and \EsPreSix{} at month $-6$, while the paper's plot stays near zero. A year before the switch, visits were thus about 0.2 log points lower than just before it. So visits of switchers rise during the year before the switch, which is what an omitted variable would produce, not the tool. We could not find the source of this difference, as sample, binning and fixed effects follow the authors' code. Since all other estimates match, a difference in the data is unlikely. One possible explanation is that the plot in the published version differs from the one in the manuscript we compare with; another is an implementation difference that we did not detect. We therefore treat this result with caution.
+
+The paper also pools two kinds of switches. Of the \EsFirms{} start-ups, \EsAdopters{} adopt a tool and \EsStoppers{} stop using one; for these, ``before the switch'' means after they stopped. Start-ups that adopt show only a small pre-trend (\EsAdoptPreSix{} at month $-6$) and almost no gain (\EsAdoptPostTwelve{} a year later). The pattern in Figure~\ref{fig:event} comes mostly from the start-ups that stop: their visits are about 0.2 log points lower after they stop (\EsStopPreSix{} at month $-6$). This need not be causal, because start-ups in decline are likely to cancel their A/B testing subscription as their budget shrinks. The authors argue that many stops came from Optimizely ending its free plan in December 2017, which has nothing to do with a start-up's prospects. Comparing stops in that month with other stops would test this.
+
+\textit{Measurement error.} BuiltWith sees whether a tool's script is on the site, not whether experiments actually run, and server-side testing is invisible. Misclassifying a binary treatment biases $\hat\beta$ towards zero, and fixed effects make this worse because they remove much of the true variation but not the noise. This makes the estimate too small, so if anything the true effect would be larger; this threat does not weaken the authors' conclusion. An instrumental variable corrects this kind of attenuation, so an IV estimate above the OLS estimate fits this story. The IV estimate of \IvTwo{} (\IvTwoSE{}), however, is far too large to be explained this way: it implies that visits multiply by about \IvTwoFactor{}. The first stage is very small (\IvFirst{}), the estimate only applies to start-ups moved by Google Optimize, and the exclusion restriction from Section~2.2 may not hold. With a binary treatment, misclassification even biases IV upwards. Errors in SimilarWeb's visit estimates only cost precision, as long as they are unrelated to adoption.
+
+% Figure 2 of the paper. Move it to an appendix if the page limit needs it.
+\begin{figure}[htbp]
+  \centering
+  \caption{Visits before and after the switch (Figure 2 of the paper, panel A)}
+  \label{fig:event}
+  \includegraphics[width=0.68\textwidth]{generated/figure2.pdf}
+
+  \tablenotes{Coefficients on dummies for the months from the switch, month
+  fixed effects and a linear trend per start-up, the month before the switch
+  as the baseline, with 95\,\% confidence intervals from standard errors
+  clustered by start-up. Months beyond 18 are binned into the end points.
+  \EsFirms{} start-ups that switch exactly once: \EsAdopters{} adopt, and
+  \EsStoppers{} stop, for whom months are counted backwards from the last
+  month with a tool, so positive months always have one.}
+\end{figure}
+
+\subsection{Overall assessment}
+
+\instr{What do you think about the overall validity of the paper? Three or four sentences are enough.}
+
+The paper is carefully done and largely reproducible. Its main estimate, however, assumes that the timing of A/B testing is unrelated to a start-up's momentum, and our evidence raises doubts about this. Growth fixed effects halve the estimate, switchers grow before the switch in our event study, start-ups that adopt gain little, and future tool use predicts visits today (Section~\ref{sec:ext}). We therefore read the \TabTwoFourPct{} as an upper bound; the true effect may well be close to zero.
+
+% ===========================================================================
+\section{Extension and Robustness}
+% ===========================================================================
+
+\subsection{Extension}\label{sec:ext}
+
+\instr{This part should include your extension. Test whether the main conclusion continues to hold when you change something the authors did not change. Discuss the extension in theory (as above briefly describe your empirical strategy and assumptions) and show us your main result.}
+
+As discussed in Section~2.2, the estimate is causal only if the explanatory variable is uncorrelated with the error term, that is, if strict exogeneity holds. The previous section raised doubts about this, as a change in momentum could bring both an A/B tool and more visits. Strict exogeneity means that the error term of week $t$ is uncorrelated with A/B use in every week, past and future. We therefore add future tool use, $\text{A/B}_{i,t+26}$, to Equation~\eqref{eq:main}~\cite{wooldridge}, with the same fixed effects, control and clustering as column~4 of Table~\ref{tab:main}:
+\begin{equation}\label{eq:lead}
+  \log(\text{Visits}_{it} + 1) = \alpha_i + \lambda_t
+    + \beta\, \text{A/B}_{it} + \theta\, \text{A/B}_{i,t+26}
+    + \gamma \log(\text{Stack}_{it} + 1) + \varepsilon_{it}.
+\end{equation}
+We choose a horizon of 26 weeks because momentum affects a start-up over several months and because it matches the shortest window of the paper's $2\times2$ models. Since the lead is missing in the last 26 weeks of the panel, we also re-estimate column~4 on the same \LeadNobs{} observations.
+
+We test $H_0\colon \theta = 0$. If we fail to reject $H_0$, the data are consistent with strict exogeneity, and we find no additional evidence for our critique in Section~\ref{sec:threats}. If we reject $H_0$ with $\theta > 0$, this points to an upward bias, in the same direction as the omitted variable bias formula suggests.
+
+Table~\ref{tab:lead} shows that we clearly reject $H_0$. Future tool use has a coefficient of \LeadTwentySix{} (\LeadTwentySixSE{}), $t$ = \LeadT{}: start-ups that will use a tool in half a year already have about \LeadTwentySixPct{} more visits today, at the same current tool use. A tool cannot cause visits before it is installed, so this is the selection on momentum we suspected. Once the lead is included, the coefficient on current use falls from \LeadBase{} to \LeadCurrent{} (\LeadCurrentSE{}). With a second lead, one year ahead (column~3), both leads stay positive and significant (\LeadBothTwentySix{} and \LeadBothFiftyTwo{}). The result matches the pre-trend of our event study.
+
+This extension strengthens our evaluation in that it tests strict exogeneity formally. It has limits, however: $\theta = 0$ is a necessary but not a sufficient condition for strict exogeneity, so passing the test would not have proven the assumption. And because tool use is very persistent, current and future use are strongly correlated, so the coefficient on current use in column~2 is not a clean estimate of the effect either. The approach could be extended by testing adopters and stoppers separately.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Does future A/B testing predict visits today?}
+  \label{tab:lead}
+  \input{generated/leads.tex}
+
+  \tablenotes{Dependent variable: $\log(\text{visits} + 1)$. Specification of
+  Table~\ref{tab:main}, column 4, with week and firm fixed effects and the
+  technology stack control, on the weeks for which the leads exist: column 1
+  without a lead, column 2 with A/B use 26 weeks ahead, column 3 also 52 weeks
+  ahead. Standard errors clustered by start-up in parentheses. *** $p<0.01$,
+  ** $p<0.05$, * $p<0.1$.}
+\end{table}
+
+\subsection{Ideal empirical strategy}
+
+\instr{Please describe the best empirical design you could implement if there were no restrictions on data availability (or on money and ethics, in the case of an experiment).}
+
+Without restrictions, we would randomise access. Of all start-ups entering Crunchbase in a year, a random half would get a free licence for an A/B testing tool and a short training; the other half a licence for an unrelated web tool. The random offer is an instrument for actual use and rules out omitted variables and reverse causality by design. We would measure use from the tool's logs (experiments actually run) and track revenue, funding and survival over several years, not just visits. Stratifying by initial size would also test the scale-or-fail story of Figure~\ref{fig:scale}.
+
+% ===========================================================================
+\section{Conclusion}
+% ===========================================================================
+
+The paper's finding of \TabTwoFourPct{} more visits with an A/B testing tool is largely reproducible. Its causal reading is weaker: growth fixed effects halve it, our event study shows growth before the switch, the pattern comes from start-ups that stop testing, and future tool use predicts visits today. Time-varying omitted variables and reverse causality likely push the estimate upwards. To show that A/B testing makes start-ups grow, one would need randomised access to the tools.
+
+% ===========================================================================
+\begin{thebibliography}{9}
+% ===========================================================================
+\bibitem{bezos} Clarke, B. (2016). Why these tech companies keep running
+thousands of failed experiments. \textit{Fast Company}, 21 September 2016.
+\url{https://www.fastcompany.com/3063846/why-these-tech-companies-keep-running-thousands-of-failed}
+
+\bibitem{paper} Koning, R., Hasan, S., \& Chatterji, A. (2022). Experimentation
+and start-up performance: Evidence from A/B testing. \textit{Management
+Science} 68(9), 6434--6453. \url{https://doi.org/10.1287/mnsc.2021.4209}
+Accepted manuscript:
+\url{https://dash.harvard.edu/entities/publication/1ca499fb-3a81-4421-9aa4-b06f88b6b8a9}
+
+\bibitem{package} Koning, R., Hasan, S., \& Chatterji, A. (2022). Replication
+package for ``Experimentation and start-up performance''. INFORMS.
+\url{https://services.informs.org/dataset/download.php?doi=mnsc.2021.4209},
+accessed 13 November 2026.
+
+\bibitem{pyfixest} The PyFixest Authors (2026). \textit{pyfixest: Fast
+high-dimensional fixed effect estimation in Python}, version 0.60.
+\url{https://github.com/py-econometrics/pyfixest}
+
+\bibitem{goodmanbacon} Goodman-Bacon, A. (2021). Difference-in-differences with
+variation in treatment timing. \textit{Journal of Econometrics} 225(2),
+254--277.
+
+\bibitem{wooldridge} Wooldridge, J. M. (2010). \textit{Econometric Analysis of
+Cross Section and Panel Data}, 2nd ed., Section 10.7.1. MIT Press.
+\end{thebibliography}
+
+% ===========================================================================
+\clearpage
+\appendix
+\section{Replication Worksheets}
+% ===========================================================================
+
+\instr{Please fill in these worksheets and submit them together with your report. Keywords are sufficient. The worksheets do not count toward the page limit. Add rows or columns where your paper requires it.}
+
+\subsection{The paper at a glance}
+
+{\renewcommand{\arraystretch}{1.4}%
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.36\textwidth}L@{}}
+\toprule
+Field & Your entry \\
+\midrule
+Paper & Koning, Hasan and Chatterji (2022), ``Experimentation and Start-up Performance: Evidence from A/B Testing,'' \textit{Management Science} 68(9), 6434--6453. doi:10.1287/mnsc.2021.4209 \\
+Replication package & INFORMS, \url{https://services.informs.org/dataset/download.php?doi=mnsc.2021.4209} \\
+Additional data sources & None \\
+Outcome ($Y$) & $\log(\text{weekly website visits} + 1)$ \\
+Treatment or variable of interest ($X$) & Using an A/B testing tool in that week (dummy) \\
+Unit of observation & Start-up $\times$ week \\
+Setting and period & \Nfirms{} Crunchbase start-ups, weekly from 2015 to 2019 (\Nweeks{} weeks) \\
+Comparison & The same start-up in weeks with and without an A/B testing tool, against other start-ups in the same week \\
+Main method & Panel methods: two-way fixed effects (firm and week) \\
+Result replicated & Table 2, columns 1 to 4; Figure 1, all \FigOnePoints{} points; Figure 2; Figure 5; the IV of Tables A7 and A8 \\
+Software and version & Python 3.13, pyfixest 0.60, pandas 3.0 (authors: Stata 14 to 16 with reghdfe) \\
+Code & \texttt{replication/main.py} and \texttt{src/em\_project/koning.py} in \url{https://github.com/btwbrauer/ab-testing-startups} \\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Key variables}
+
+{\renewcommand{\arraystretch}{1.4}%
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}
+  >{\raggedright\arraybackslash}p{0.22\textwidth}
+  >{\raggedright\arraybackslash}p{0.2\textwidth}
+  L@{}}
+\toprule
+Role & Name in paper & Name in dataset & Definition and unit \\
+\midrule
+Outcome ($Y$) & Log(Visits + 1) & \texttt{log1p\_pageviews} & Log of one plus the weekly visits to the start-up's website \\
+Variable of interest ($X$) & Using A/B tool? & \texttt{using\_ab\_only} & 1 if an A/B testing tool runs on the website that week \\
+Instrument ($Z$), if IV & None in the main result & & \\
+Main controls ($W$) & Technology Stack Control & \texttt{log1p\_stack2} & Log of one plus the number of web technologies on the website that week \\
+\bottomrule
+\end{tabularx}}
+
+\medskip\noindent
+Sample: \Nobs{} observations, \Nfirms{} units, \Nweeks{} periods.
+
+\subsection{Reconciling differences}
+
+Importantly, here you do not have to check everything. In the main text, please explain where you believe the difference between your results is coming from based on the suggestions.
+
+{\renewcommand{\arraystretch}{1.4}%
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.36\textwidth}L>{\raggedright\arraybackslash}p{0.2\textwidth}@{}}
+\toprule
+Possible source & What we checked & Effect on $\beta$ \\
+\midrule
+Data version & The authors' processed panel, the only version they share & None \\
+Sample restrictions and missing values & Balanced panel without missing values & None \\
+Construction of variables (definitions, deflators, logs of zero) & Variables as constructed by the authors & None \\
+Sample weights & None used & None \\
+Fixed effects and dropped singletons & Column 2 absorbs firm, not week, fixed effects; labelled as printed it gives \TabTwoTwoLabelled{} & Explains column 2 \\
+Standard errors (clustering, small-sample corrections) & Clustered by start-up, with the small-sample correction of \texttt{reghdfe} & Match to three decimals \\
+Software defaults (Stata, R, Python) & pyfixest instead of Stata's \texttt{reghdfe} & At most \TabTwoGap{} \\
+Other & Figure 1, IHS on the event study sample: the authors' line adds firm-specific trends, which give \IhsEventPrinted{} & \IhsEventOurs{} instead of \IhsEventPrinted{} \\
+Other & Figure 2: sample, monthly collapse, binned end points and firm-specific trends as in the do file; our trend estimator checked against the dummy regression & After the switch as printed; before it 0.15 to 0.2 lower \\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Threats to internal validity}
+
+Importantly, also here you do not have to check everything but what you consider to be most important.
+
+{\renewcommand{\arraystretch}{1.4}%
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}
+  L
+  >{\raggedright\arraybackslash}p{0.13\textwidth}
+  L
+  >{\raggedright\arraybackslash}p{0.14\textwidth}@{}}
+\toprule
+Threat & Potential mechanism in this paper & Direction of bias & Addressed by the authors & Convincing? \\
+\midrule
+Omitted variable(s) & Time-varying momentum: funding round, growth hire, relaunch brings A/B tool and visits & Upward & Stack control, growth FE, event study, IV & Partly: growth FE halve $\beta$, our event study shows a pre-trend, future use predicts visits (Table~\ref{tab:lead}) \\
+Reverse causality & Growing start-ups need traffic for tests; declining ones cancel tools & Upward & Event study, Optimizely's end of free plan as exogenous stop & No: effect carried by stoppers \\
+Measurement error & Script on site $\neq$ experiments run; server-side tests invisible & Towards zero, worse with FE & IV & Partly; IV imprecise, local, implausibly large \\
+Sample selection & Crunchbase start-ups with a website tracked by SimilarWeb and BuiltWith & Mainly external validity & Balanced panel, exits stay in & Yes \\
+Other (specify) & Functional form: log(visits + 1) with \ZeroShare{} zeros & Unclear & IHS, logs without zeros & Yes, see Figure~\ref{fig:main} \\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Reproducibility checklist}
+
+\begin{itemize}[label=$\square$, leftmargin=*, itemsep=2pt]
+  \item[$\boxtimes$] A README file describes the folder structure, the software and package versions, and the order in which the scripts are run.
+  \item[$\boxtimes$] One master script runs the whole analysis, starting from the raw data.
+  \item[$\boxtimes$] The raw data are not modified; all cleaning is done in code.
+  \item[$\boxtimes$] The code only uses relative file paths.
+  \item[$\boxtimes$] Every table and figure in the report is produced by a script.
+  \item[$\boxtimes$] Random seeds are set wherever results depend on simulation or bootstrapping.
+\end{itemize}
+
+% Three more lines on this page keep the declaration with the checklist.
+\enlargethispage{3\baselineskip}
+\textit{Use of AI tools.} Claude (Anthropic) helped us translate the authors' Stata code into Python, plan our approach and improve the language of the report. We checked every replicated result against the paper, discussed all interpretations as a group and take full responsibility for the content.
+
+
+\end{document}

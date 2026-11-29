@@ -1,0 +1,10 @@
+# One line ending everywhere. Without this a Windows checkout rewrites every
+# file to CRLF and the next diff from Linux touches every line of every file.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary
+*.parquet binary
+*.dta binary
+*.xlsx binary

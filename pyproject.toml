@@ -1,0 +1,77 @@
+[project]
+name = "ab-testing-startups"
+version = "0.1.0"
+description = "Replication of Koning, Hasan and Chatterji (2022), Empirical Methods, UZH HS26"
+readme = "README.md"
+# Pinned, not just a floor: ruff and basedpyright are configured for 3.13, and
+# cp313 wheels cover Windows better than cp314 does for statsmodels and
+# pyfixest. .python-version pins it for uv too.
+requires-python = ">=3.13,<3.14"
+license = "MIT"
+
+# What the replication needs: OLS (statsmodels), fixed effects, IV and Poisson
+# with clustered SEs in R's `fixest` formula syntax (pyfixest, so the authors'
+# Stata code translates close to line for line), and marimo for the notebook.
+# pyarrow and openpyxl are the engines behind the loader's Parquet and Excel
+# readers, because replication packages ship data in every format there is.
+# matplotlib draws the report's figures as PDF, which LaTeX includes.
+dependencies = [
+    "numpy>=2.1",
+    "pandas>=2.2",
+    "statsmodels>=0.14",
+    "pyfixest>=0.27",
+    "pyarrow>=18.0",
+    "openpyxl>=3.1",
+    "marimo>=0.24",
+    "matplotlib>=3.10",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "hypothesis>=6.115",
+    "ruff>=0.8",
+    "basedpyright>=1.21",
+    # Without stubs every pandas value is Unknown and strict mode is theatre.
+    "pandas-stubs>=2.2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/em_project"]
+
+[tool.basedpyright]
+pythonVersion = "3.13"
+typeCheckingMode = "strict"
+include = ["src", "tests"]
+extraPaths = ["src"]
+# statsmodels and pyfixest ship no or partial stubs. Results are
+# narrowed explicitly at the call boundary in src/em_project/estimators.py.
+reportMissingTypeStubs = false
+
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "RUF", "ANN", "NPY", "PTH", "D"]
+ignore = ["D203", "D213"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+# Tests document themselves through their names.
+"tests/*" = ["D"]
+# Notebook cells are top-level scripts: no docstrings, unused bindings are cell
+# outputs, and marimo's own cell signatures carry no annotations.
+"replication/*" = ["ANN", "D", "B018", "F841"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
