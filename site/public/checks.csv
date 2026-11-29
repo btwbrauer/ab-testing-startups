@@ -1,0 +1,5 @@
+check,sample,coef,std_err,ci_low,ci_high,percent
+the paper's comparison,all,0.130535,0.0215305,0.0883342,0.172735,0.139437
+each start-up on its own growth path,all,0.0614236,0.0187972,0.0245804,0.0982667,0.0633492
+the paper's comparison,lead,0.111609,0.0224853,0.0675372,0.155681,0.118076
+testing in half a year held fixed,lead,0.0446381,0.0211108,0.00326031,0.0860159,0.0456494

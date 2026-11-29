@@ -35,3 +35,19 @@ report: replicate-all
 # open a replication notebook interactively, e.g. `just replicate main`
 replicate name:
     uv run marimo edit replication/{{name}}.py
+
+# precompute the result files the website reads (needs the data)
+site-data:
+    uv run python scripts/build_site_data.py
+
+# build the website into a static bundle in dist/
+site-build:
+    uv run marimo export html-wasm site/app.py -o dist --mode run
+
+# serve the built website on http://localhost:8000
+site-serve: site-build
+    uv run python -m http.server 8000 --directory dist
+
+# edit the website interactively
+site:
+    uv run marimo edit site/app.py

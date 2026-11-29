@@ -8,8 +8,9 @@ __pycache__/
 .coverage
 htmlcov/
 
-# marimo
+# marimo, and the website bundle `just site-build` writes
 __marimo__/
+/dist/
 
 # The authors' data is not ours to redistribute; replication/data/README.md
 # says where to get it.

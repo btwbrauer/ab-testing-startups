@@ -1,7 +1,8 @@
 """Shared code for the replication of Koning, Hasan and Chatterji (2022).
 
-The replication lives in ``replication/`` as a marimo notebook. Anything it
-would otherwise copy-paste belongs here instead, where it is typed and tested.
+The replication lives in ``replication/`` and the website in ``site/``, both
+as marimo notebooks. Anything they would otherwise copy-paste belongs here
+instead, where it is typed and tested.
 """
 
 from em_project.data import DataFileMissingError, load, repo_root

@@ -1,7 +1,7 @@
 [project]
 name = "ab-testing-startups"
 version = "0.1.0"
-description = "Replication of Koning, Hasan and Chatterji (2022), Empirical Methods, UZH HS26"
+description = "Replication of Koning, Hasan and Chatterji (2022) and a website about it, Empirical Methods, UZH HS26"
 readme = "README.md"
 # Pinned, not just a floor: ruff and basedpyright are configured for 3.13, and
 # cp313 wheels cover Windows better than cp314 does for statsmodels and
@@ -11,7 +11,8 @@ license = "MIT"
 
 # What the replication needs: OLS (statsmodels), fixed effects, IV and Poisson
 # with clustered SEs in R's `fixest` formula syntax (pyfixest, so the authors'
-# Stata code translates close to line for line), and marimo for the notebook.
+# Stata code translates close to line for line), and marimo for the notebook and
+# the website, whose charts altair draws.
 # pyarrow and openpyxl are the engines behind the loader's Parquet and Excel
 # readers, because replication packages ship data in every format there is.
 # matplotlib draws the report's figures as PDF, which LaTeX includes.
@@ -23,6 +24,7 @@ dependencies = [
     "pyarrow>=18.0",
     "openpyxl>=3.1",
     "marimo>=0.24",
+    "altair>=5.5",
     "matplotlib>=3.10",
 ]
 
@@ -46,7 +48,7 @@ packages = ["src/em_project"]
 [tool.basedpyright]
 pythonVersion = "3.13"
 typeCheckingMode = "strict"
-include = ["src", "tests"]
+include = ["src", "tests", "scripts"]
 extraPaths = ["src"]
 # statsmodels and pyfixest ship no or partial stubs. Results are
 # narrowed explicitly at the call boundary in src/em_project/estimators.py.
@@ -70,6 +72,7 @@ convention = "numpy"
 # Notebook cells are top-level scripts: no docstrings, unused bindings are cell
 # outputs, and marimo's own cell signatures carry no annotations.
 "replication/*" = ["ANN", "D", "B018", "F841"]
+"site/*" = ["ANN", "D", "B018", "F841"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

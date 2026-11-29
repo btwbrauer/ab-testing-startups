@@ -1,12 +1,26 @@
-# 🧪 Replication package: Koning, Hasan and Chatterji (2022)
+# 🧪 Does A/B testing help start-ups grow? Koning, Hasan and Chatterji (2022), replicated
 
 [![CI](https://github.com/btwbrauer/ab-testing-startups/actions/workflows/ci.yml/badge.svg)](https://github.com/btwbrauer/ab-testing-startups/actions/workflows/ci.yml)
 
-Our replication of Koning, Hasan and Chatterji (2022), "Experimentation and Start-up Performance: Evidence from A/B Testing", *Management Science* 68(9), 6434–6453, [doi:10.1287/mnsc.2021.4209](https://doi.org/10.1287/mnsc.2021.4209). It was written for Problem Set 3 of *Empirical Methods*, University of Zurich, autumn semester 2026.
+Our replication of Koning, Hasan and Chatterji (2022), "Experimentation and Start-up Performance: Evidence from A/B Testing", *Management Science* 68(9), 6434–6453, [doi:10.1287/mnsc.2021.4209](https://doi.org/10.1287/mnsc.2021.4209). It was written for Problem Sets 3 and 4 of *Empirical Methods*, University of Zurich, autumn semester 2026: a replication report and a website for a general audience.
+
+**Website:** <https://ab-testing-startups.btwbrauer.dev>
 
 **Result.** The paper's main estimate replicates exactly: in weeks with an A/B testing tool, a start-up has 13.9 % more website visits. Its causal reading does not hold up as well. A/B testing half a year ahead already predicts visits today, so the strict exogeneity the estimate relies on fails, and we read the 13.9 % as an upper bound.
 
 The authors' Stata code is rebuilt in Python with [pyfixest](https://github.com/py-econometrics/pyfixest), whose formula syntax mirrors R's `fixest`. One script fits every model and writes every table, figure and number the report quotes; the report is LaTeX and takes those numbers from the script's output instead of typing them.
+
+## 🌐 The website
+
+[`site/app.py`](site/app.py) is a [marimo](https://marimo.io) notebook that runs entirely in the browser through WebAssembly: a summary of the paper, interactive charts with switches that change the comparison and the group of start-ups shown, the regression tables, an estimate builder that places the reader's choices among all 24 specifications we ran, a simulation of start-ups whose adoption follows momentum, and three exam-style questions with answers. The estimation cannot run in the browser, so [`scripts/build_site_data.py`](scripts/build_site_data.py) computes every number on the page from the authors' data and writes small CSV files to [`site/public/`](site/public/), which are committed. Building the site therefore needs no data:
+
+```sh
+uv sync --locked
+uv run marimo export html-wasm site/app.py -o dist --mode run
+uv run python -m http.server 8000 --directory dist
+```
+
+Then open <http://localhost:8000>. `dist/` is a static bundle that any web host serves as it is. With the data in place (step 2 below), `uv run python scripts/build_site_data.py` recomputes the CSV files in about three minutes.
 
 ## 🧰 Requirements
 
@@ -52,7 +66,7 @@ Tested on Linux; the test suite also runs on Windows and macOS in CI.
 
    The PDF is `report/out/ps3.pdf`. `authors.tex` holds the author block; the example has placeholders.
 
-With [just](https://github.com/casey/just) installed, `just report` runs steps 4 and 5 together (it creates `authors.tex` from the example if it is missing), and `just replicate main` opens the script as an interactive [marimo](https://marimo.io) notebook. Every line of a recipe in the [`justfile`](justfile) is a plain command that also runs on its own.
+With [just](https://github.com/casey/just) installed, `just report` runs steps 4 and 5 together (it creates `authors.tex` from the example if it is missing), `just replicate main` opens the script as an interactive [marimo](https://marimo.io) notebook, and `just site-data`, `just site-build` and `just site-serve` do the same for the website. Every line of a recipe in the [`justfile`](justfile) is a plain command that also runs on its own.
 
 ## 📊 What produces what
 
@@ -76,6 +90,8 @@ Every specification in [`src/em_project/koning.py`](src/em_project/koning.py) fo
 | `src/em_project/` | Data loading, estimator wrappers, the paper's specifications (`koning.py`), tables and figures. |
 | `tests/` | pytest tests of `src/`. They need no data. |
 | `report/` | The report source, `ps3.tex`. |
+| `site/` | The website, `app.py`, and the result files it reads in `public/`. |
+| `scripts/build_site_data.py` | Computes the website's result files from the data. |
 
 ## ✅ Checks
 

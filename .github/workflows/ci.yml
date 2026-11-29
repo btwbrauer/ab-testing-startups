@@ -42,3 +42,7 @@ jobs:
 
       - name: Test
         run: uv run pytest
+
+      - name: Build the website
+        if: runner.os == 'Linux'
+        run: uv run marimo export html-wasm site/app.py -o dist --mode run

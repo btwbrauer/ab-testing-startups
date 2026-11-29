@@ -79,7 +79,9 @@ LEAD_WEEKS: Final = (26, 52)
 """Horizons of the leads :func:`panel` adds: half a year and a year ahead."""
 
 _CONTROLS: Final = f"{TREATMENT} + log1p_stack2"
-_TWFE: Final = "week_id + firm_id"
+TWFE: Final = "week_id + firm_id"
+"""Week and start-up fixed effects, the paper's two-way comparison."""
+_TWFE: Final = TWFE
 
 
 @dataclass(frozen=True, slots=True)
