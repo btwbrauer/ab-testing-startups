@@ -64,6 +64,16 @@ async def _(mo):
     events = await _read("events.csv")
     specifications = await _read("specifications.csv")
     omitted = await _read("omitted.csv")
+
+    def part(number, title):
+        """Open one of the page's four parts with a rule and a small label."""
+        return mo.md(
+            "---\n\n"
+            '<p style="margin:0;font-size:0.8rem;font-weight:600;'
+            'letter-spacing:0.08em;text-transform:uppercase;opacity:0.7">'
+            f"Part {number} of 4 \N{MIDDLE DOT} {title}</p>"
+        )
+
     return (
         adoption,
         alt,
@@ -75,6 +85,7 @@ async def _(mo):
         iv,
         leads,
         omitted,
+        part,
         pd,
         specifications,
     )
@@ -86,54 +97,96 @@ def _(checks, comparisons, facts, leads, mo):
     _naive = comparisons.query("not firm_fe and not stack").iloc[0]
     _lead = leads.query("column == 2 and variable == 'lead26'").iloc[0]
     _growth = checks.iloc[1]
+
+    def _card(row, label, caption):
+        return mo.stat(
+            value=f"+{row['percent']:,.0%}",
+            label=label,
+            caption=caption,
+            bordered=True,
+        )
+
+    _answer = (
+        f"### Start-ups get about {_main['percent']:.0%} more website visits "
+        "in the weeks they run A/B tests. But they start testing when they "
+        "are already growing, so the tool itself probably adds less than half "
+        "of that."
+    )
     mo.vstack(
         [
             mo.md(
-                """
+                f"""
                 # Does A/B testing help start-ups grow?
 
+                {_answer}
+
                 *A replication of Rem Koning, Sharique Hasan and Aaron
-                Chatterji (2022), "Experimentation and Start-up Performance:
-                Evidence from A/B Testing", Management Science 68(9).*
+                Chatterji (2022),
+                [Experimentation and Start-up Performance: Evidence from A/B
+                Testing](https://doi.org/10.1287/mnsc.2021.4209), Management
+                Science 68(9).*
+
+                **More visits in weeks with A/B testing, compared three ways:**
                 """
+            ),
+            mo.hstack(
+                [
+                    _card(
+                        _naive,
+                        "Testers against all other start-ups",
+                        "Unfair: testers are bigger to begin with",
+                    ),
+                    _card(
+                        _main,
+                        "Each start-up against itself",
+                        "The paper's answer",
+                    ),
+                    _card(
+                        _growth,
+                        "Each start-up against its own trend",
+                        "Our check: the trend explains half",
+                    ),
+                ],
+                widths="equal",
+                gap=1,
+                wrap=True,
             ),
             mo.callout(
                 mo.md(
                     f"""
-                    **The question.** Before changing their website, many
-                    start-ups show two versions to different visitors and keep
-                    the one that works better: an A/B test. Does this habit make
-                    a young company grow faster?
+                    **The paper in five lines**
 
-                    **The data and the method.** {facts["start_ups"]:,.0f}
-                    start-ups, followed
-                    week by week for four years, 2015 to 2019: how many people
-                    visited their website, and whether an A/B testing tool was
-                    running on it. {facts["ever_tested_share"]:.0%} of them
-                    tested at some point. The paper compares each start-up with
-                    itself: its weeks with a testing tool against its weeks
-                    without one.
-
-                    **The paper's answer.** In weeks with a testing tool,
-                    start-ups get
-                    about **{_main["percent"]:.0%} more visits** while they
-                    test. A naive comparison of testers with everyone else
-                    suggests {_naive["percent"]:,.0%}, because the start-ups
-                    that test are different to begin with.
-
-                    **What we found.** We rerun the authors' analysis on their
-                    own data and get the same numbers, except for one chart.
-                    But start-ups seem to
-                    pick up a testing tool when they are already on the way up:
-                    those that *will* test in half a year already have
-                    {_lead["percent"]:.0%} more visits today, and allowing each
-                    start-up its own growth path halves the effect to
-                    {_growth["percent"]:.0%}. So read the {_main["percent"]:.0%}
-                    as the most the tool could do: the true effect may be much
-                    smaller.
+                    - **The question.** Before changing their website, many
+                      start-ups show two versions to different visitors and
+                      keep the one that works better: an A/B test. Does this
+                      habit make a young company grow faster?
+                    - **The data.** {facts["start_ups"]:,.0f} start-ups,
+                      followed week by week from 2015 to 2019: how many people
+                      visited their website, and whether an A/B testing tool
+                      was running on it. {facts["ever_tested_share"]:.0%} of
+                      them tested at some point.
+                    - **The method.** Compare each start-up with itself: its
+                      weeks with a testing tool against its weeks without one.
+                    - **The paper's answer.** About
+                      **{_main["percent"]:.0%} more visits** in weeks with a
+                      testing tool.
+                    - **What we found.** Rerunning the authors' analysis on
+                      their own data gives the same numbers, except for one
+                      chart. But start-ups pick up a testing tool when they are
+                      already on the way up: those that *will* test in half a
+                      year already have {_lead["percent"]:.0%} more visits
+                      today. Read the {_main["percent"]:.0%} as the most the
+                      tool could do; the true effect is probably much smaller.
                     """
                 ),
                 kind="info",
+            ),
+            mo.md(
+                """
+                The page has four parts: what the paper finds, why the true
+                effect is probably smaller, two tools to try it yourself, and
+                three exam questions.
+                """
             ),
         ]
     )
@@ -141,7 +194,10 @@ def _(checks, comparisons, facts, leads, mo):
 
 
 @app.cell
-def _(adoption, alt, mo):
+def _(adoption, alt, mo, part, pd):
+    _event = pd.DataFrame(
+        {"week": ["2017-12-01"], "label": ["Optimizely ends its free plan"]}
+    )
     _chart = (
         alt.Chart(adoption)
         .mark_line(color="#2166ac", strokeWidth=2)
@@ -157,26 +213,30 @@ def _(adoption, alt, mo):
                 alt.Tooltip("share:Q", title="Share testing", format=".1%"),
             ],
         )
-        .properties(
-            width="container",
-            height=260,
-            description=(
-                "Line chart: the share of start-ups running an A/B testing "
-                "tool each week, 2015 to 2019, mostly below one in ten."
-            ),
-        )
-        .interactive(bind_y=False)
+        + alt.Chart(_event)
+        .mark_rule(color="#888", strokeDash=[4, 4])
+        .encode(x="week:T")
+        + alt.Chart(_event)
+        .mark_text(align="right", dx=-6, color="#888")
+        .encode(x="week:T", y=alt.value(150), text="label:N")
+    ).properties(
+        width="container",
+        height=240,
+        description=(
+            "Line chart: the share of start-ups running an A/B testing "
+            "tool each week, 2015 to 2019, mostly below one in ten. It "
+            "drops after Optimizely ends its free plan in December 2017."
+        ),
     )
     mo.vstack(
         [
+            part(1, "What the paper finds"),
             mo.md(
                 """
                 ## How common is A/B testing?
 
-                Fewer than one start-up in ten runs an A/B testing tool in a
-                given week. The decline in 2018 follows the market leader,
-                Optimizely, ending its free plan in December 2017. Drag or
-                scroll the chart to zoom in on a period.
+                **Rare: in any given week, fewer than one start-up in ten
+                runs a testing tool.**
                 """
             ),
             _chart,
@@ -186,7 +246,9 @@ def _(adoption, alt, mo):
 
 
 @app.cell
-def _(mo):
+def _(comparisons, mo):
+    _main = comparisons.query("firm_fe and stack").iloc[0]
+    _naive = comparisons.query("not firm_fe and not stack").iloc[0]
     firm_fe = mo.ui.switch(value=False, label="Compare each start-up only with itself")
     stack = mo.ui.switch(
         value=False, label="Hold the rest of its website technology fixed"
@@ -194,13 +256,15 @@ def _(mo):
     mo.vstack(
         [
             mo.md(
-                """
+                f"""
                 ## Are testers simply better start-ups?
 
-                Start-ups that test may be bigger, better funded or better run
-                to begin with, and they would get more visits anyway. Switch on
-                the two adjustments the paper makes and watch the estimate
-                shrink.
+                **Mostly, yes: comparing like with like shrinks the gain from
+                {_naive["percent"]:,.0%} to {_main["percent"]:.0%}.**
+
+                Start-ups that test are bigger, better funded or better run to
+                begin with. Switch on the two adjustments the paper makes and
+                watch the estimate shrink.
                 """
             ),
             mo.hstack([firm_fe, stack], justify="start", gap=2, wrap=True),
@@ -235,25 +299,37 @@ def _(alt, comparisons, firm_fe, mo, stack):
                 title="More visits in weeks with A/B testing",
                 axis=alt.Axis(format="%"),
             ),
-            y=alt.Y("comparison:N", sort=None, title=None),
+            y=alt.Y(
+                "comparison:N", sort=None, title=None, axis=alt.Axis(labelLimit=300)
+            ),
             color=alt.condition(
                 alt.datum.selected, alt.value("#b2182b"), alt.value("#d9d9d9")
             ),
             tooltip=[
                 alt.Tooltip("comparison:N", title="Comparison"),
-                alt.Tooltip("percent:Q", title="More visits", format=".0%"),
-                alt.Tooltip("coef:Q", title="Coefficient", format=".3f"),
-                alt.Tooltip("std_err:Q", title="Standard error", format=".3f"),
+                alt.Tooltip("percent:Q", title="More visits", format="+,.0%"),
             ],
         )
-        .properties(
-            width="container",
-            height=180,
-            description=(
-                "Bar chart: the estimated gain in visits under four "
-                "comparisons; the selected one is red."
+    )
+    _values = (
+        alt.Chart(_frame)
+        .mark_text(align="left", dx=5)
+        .encode(
+            x="percent:Q",
+            y=alt.Y("comparison:N", sort=None),
+            text=alt.Text("percent:Q", format="+,.0%"),
+            color=alt.condition(
+                alt.datum.selected, alt.value("#b2182b"), alt.value("#888")
             ),
         )
+    )
+    _bars = (_bars + _values).properties(
+        width="container",
+        height=180,
+        description=(
+            "Bar chart: the estimated gain in visits under four "
+            "comparisons; the selected one is red."
+        ),
     )
 
     def _name(row):
@@ -288,7 +364,256 @@ def _(alt, comparisons, firm_fe, mo, stack):
                 else "Switch on both adjustments to get the paper's main estimate."
             ),
             _bars,
-            mo.md(_table),
+            mo.accordion({"The regression table": mo.md(_table)}),
+        ]
+    )
+    return
+
+
+@app.cell
+def _(alt, brackets, mo):
+    # Changes in a probability, so shown in percentage points.
+    _points = brackets.assign(
+        **{column: 100 * brackets[column] for column in ("coef", "ci_low", "ci_high")}
+    )
+    _base = alt.Chart(_points).encode(
+        y=alt.Y("bracket:N", sort=None, title="Visits in a week"),
+    )
+    _chart = (
+        _base.mark_rule(strokeWidth=2, color="#888").encode(
+            x=alt.X(
+                "ci_low:Q",
+                title="Change in the chance of such a week (percentage points)",
+                axis=alt.Axis(format="+.1f"),
+            ),
+            x2="ci_high:Q",
+        )
+        + _base.mark_point(filled=True, size=70, color="#d6604d").encode(
+            x="coef:Q",
+            tooltip=[
+                alt.Tooltip("bracket:N", title="Visits"),
+                alt.Tooltip("coef:Q", title="Percentage points", format="+.1f"),
+            ],
+        )
+        + alt.Chart().mark_rule(color="#999", strokeDash=[4, 4]).encode(x=alt.datum(0))
+    ).properties(
+        width="container",
+        height=220,
+        description=(
+            "Dot chart by weekly visits: testing weeks are more often weeks "
+            "with no visits or with 5,000 or more, and less often in between."
+        ),
+    )
+    mo.vstack(
+        [
+            mo.md(
+                """
+                ## What does testing change? More flops and more hits
+
+                **Weeks with A/B testing are more often weeks with no visits
+                at all, and more often weeks with 5,000 visits or more.**
+
+                The middle thins out. The paper's reading: testing shows a
+                start-up faster whether an idea works, so good ideas get scaled
+                and bad ones get dropped.
+                """
+            ),
+            _chart,
+        ]
+    )
+    return
+
+
+@app.cell
+def _(mo, part):
+    to_testing = mo.ui.radio(
+        options={"test more often": 1, "test less often": -1},
+        value="test more often",
+        inline=True,
+        label="Start-ups on a good stretch",
+    )
+    to_visits = mo.ui.radio(
+        options={"more visits": 1, "fewer visits": -1},
+        value="more visits",
+        inline=True,
+        label="A good stretch brings",
+    )
+    mo.vstack(
+        [
+            part(2, "Why the true effect is probably smaller"),
+            mo.md(
+                """
+                ## Why a hidden factor inflates the estimate
+
+                **When one thing drives both testing and visits, the comparison
+                credits the tool with it.**
+
+                Comparing a start-up with itself removes what never changes
+                about it. What remains is anything that changes over time, such
+                as momentum: a good stretch with more traffic, more money and
+                more ideas to try. The data does not record it, but the
+                direction of its effect follows from two arrows. Set them and
+                see.
+                """
+            ),
+            mo.hstack([to_testing, to_visits], justify="start", gap=2, wrap=True),
+        ]
+    )
+    return to_testing, to_visits
+
+
+@app.cell
+def _(alt, mo, omitted, pd, to_testing, to_visits):
+    _red, _blue = "#b2182b", "#2166ac"
+
+    def _badge(x, y, sign):
+        color = _red if sign > 0 else _blue
+        symbol = "+" if sign > 0 else "\N{MINUS SIGN}"
+        return (
+            f'<circle cx="{x}" cy="{y}" r="15" fill="{color}"/>'
+            f'<text x="{x}" y="{y + 6}" text-anchor="middle" font-size="20" '
+            f'font-weight="bold" fill="#fff">{symbol}</text>'
+        )
+
+    def _node(x, y, width, label, hidden=False):
+        dash = ' stroke-dasharray="6 4"' if hidden else ""
+        return (
+            f'<rect x="{x - width / 2}" y="{y - 22}" width="{width}" height="44" '
+            f'rx="8" fill="none" stroke="#888" stroke-width="2"{dash}/>'
+            f'<text x="{x}" y="{y + 6}" text-anchor="middle" font-size="16" '
+            f'fill="currentColor">{label}</text>'
+        )
+
+    _arrow = 'stroke="#888" stroke-width="2.5" marker-end="url(#dag-head)"'
+    _diagram = mo.Html(
+        f"""
+        <svg viewBox="0 0 560 250" role="img" style="width:100%;max-width:560px"
+             aria-label="Diagram: momentum, unseen, points to A/B testing and to
+             website visits; A/B testing points to visits.">
+          <defs>
+            <marker id="dag-head" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#888"/>
+            </marker>
+          </defs>
+          {_node(280, 40, 230, "Momentum (unseen)", hidden=True)}
+          {_node(110, 205, 190, "A/B testing tool")}
+          {_node(450, 205, 190, "Website visits")}
+          <line x1="225" y1="64" x2="135" y2="179" {_arrow}/>
+          <line x1="335" y1="64" x2="425" y2="179" {_arrow}/>
+          <line x1="207" y1="205" x2="351" y2="205" {_arrow}/>
+          <text x="280" y="236" text-anchor="middle" font-size="13"
+                fill="#888">the effect we want</text>
+          {_badge(165, 120, to_testing.value)}
+          {_badge(395, 120, to_visits.value)}
+        </svg>
+        """
+    )
+    _product = to_testing.value * to_visits.value
+    _signs = " \N{MULTIPLICATION SIGN} ".join(
+        "(+)" if sign > 0 else "(\N{MINUS SIGN})"
+        for sign in (to_visits.value, to_testing.value)
+    )
+    if _product > 0:
+        _reading = (
+            "Both arrows point the same way, so the bias is positive: "
+            "start-ups take up the tool when visits move up anyway, and the "
+            "comparison **overstates** what the tool does."
+        )
+    else:
+        _reading = (
+            "The arrows point opposite ways, so the bias is negative: "
+            "start-ups take up the tool when visits move down anyway, and the "
+            "comparison **understates** what the tool does."
+        )
+
+    _ovb = omitted.set_index("part")["coef"]
+    _short, _long = _ovb["without the stack"], _ovb["with the stack"]
+    _carried = _ovb["gamma"] * _ovb["delta"]
+    _parts = pd.DataFrame(
+        {
+            "row": [
+                "The estimate",
+                "Split by the formula",
+                "Split by the formula",
+            ],
+            "part": [
+                "Without the technology control",
+                "The testing tool itself",
+                "Other technology that comes along",
+            ],
+            "coef": [_short, _long, _carried],
+            "order": [0, 0, 1],
+        }
+    )
+    _chart = (
+        alt.Chart(_parts)
+        .mark_bar()
+        .encode(
+            x=alt.X("coef:Q", title="Regression estimate (log scale)", stack="zero"),
+            y=alt.Y("row:N", sort=None, title=None),
+            color=alt.Color(
+                "part:N",
+                scale=alt.Scale(
+                    domain=[
+                        "Without the technology control",
+                        "The testing tool itself",
+                        "Other technology that comes along",
+                    ],
+                    range=["#9e9e9e", _red, "#f4a582"],
+                ),
+                legend=alt.Legend(title=None, orient="bottom", columns=1),
+            ),
+            order=alt.Order("order:Q"),
+            tooltip=[
+                alt.Tooltip("part:N", title="Part"),
+                alt.Tooltip("coef:Q", title="Estimate", format=".3f"),
+            ],
+        )
+        .properties(
+            width="container",
+            height=110,
+            description=(
+                "Bar chart: the estimate without the technology control, and "
+                "the same estimate split into the tool itself and the other "
+                "technology that comes along, which is the larger part."
+            ),
+        )
+    )
+    mo.vstack(
+        [
+            _diagram,
+            mo.md(
+                f"""
+                **Bias = (momentum on visits) \N{MULTIPLICATION SIGN} (momentum
+                on testing) = {_signs}.** {_reading} Momentum most plausibly
+                raises both, which is what the next two sections test.
+                """
+            ),
+            mo.accordion(
+                {
+                    "Check the arithmetic on a factor the data does record": (
+                        mo.vstack(
+                            [
+                                mo.md(
+                                    f"""
+                                    The rest of a start-up's website
+                                    technology is in the data. Start-ups add a
+                                    testing tool together with other tools, and
+                                    more tools go with more visits. Leave that
+                                    out, and the formula says how much of the
+                                    estimate it carries: {_ovb["gamma"]:.3f}
+                                    \N{MULTIPLICATION SIGN}
+                                    {_ovb["delta"]:.3f} = {_carried:.3f}, or
+                                    **{_carried / _short:.0%} of it**.
+                                    """
+                                ),
+                                _chart,
+                            ]
+                        )
+                    )
+                }
+            ),
         ]
     )
     return
@@ -311,13 +636,14 @@ def _(mo):
                 """
                 ## Were testers already on the way up?
 
-                Comparing a start-up with itself only works if the weeks
-                without a tool are a fair guide to what would have happened
-                with it. A simple way to check: follow start-ups month by month
-                around the moment they switch, from no tool to a tool (or, for
-                those that stop, from a tool to none). If the tool causes the
-                growth, the line should stay flat before the switch and rise
-                only after it.
+                **It looks like it: visits already climb in the year before
+                the switch.**
+
+                We follow start-ups month by month around the moment they
+                switch, from no tool to a tool (or, for those that stop, the
+                other way round). If the tool causes the growth, the line
+                should stay flat on the left, without the tool, and rise only
+                on the right.
                 """
             ),
             switchers,
@@ -327,7 +653,7 @@ def _(mo):
 
 
 @app.cell
-def _(alt, events, mo, switchers):
+def _(alt, events, mo, pd, switchers):
     import math as _math
 
     _frame = events[events["group"] == switchers.value]
@@ -348,7 +674,7 @@ def _(alt, events, mo, switchers):
 
     _x = alt.X(
         "month:Q",
-        title="Months from the switch (red line; left of it: no tool)",
+        title="Months from the switch",
         scale=alt.Scale(domain=[-18, 18], nice=False),
     )
     _y_scale = alt.Scale(domain=[-0.4, 0.5])
@@ -380,6 +706,12 @@ def _(alt, events, mo, switchers):
         )
         + alt.Chart().mark_rule(color="#999", strokeDash=[4, 4]).encode(y=alt.datum(0))
         + alt.Chart().mark_rule(color="#b2182b").encode(x=alt.datum(-0.5))
+        + alt.Chart(pd.DataFrame({"month": [-0.5], "label": ["no tool"]}))
+        .mark_text(align="right", dx=-8, color="#888", fontWeight="bold")
+        .encode(x="month:Q", y=alt.value(10), text="label:N")
+        + alt.Chart(pd.DataFrame({"month": [-0.5], "label": ["tool running"]}))
+        .mark_text(align="left", dx=8, color="#b2182b", fontWeight="bold")
+        .encode(x="month:Q", y=alt.value(10), text="label:N")
     ).properties(
         width="container",
         height=280,
@@ -419,10 +751,18 @@ def _(alt, events, mo, switchers):
                 {_reference}, a year {_with}
                 {_signed(_math.expm1(_year_after), "+.0%")}.
                 {_verdicts[switchers.value]}
-                The paper's own version of this chart stays flat before the
-                switch; ours, built from the authors' code and data, does not,
-                and we could not find out why.
                 """
+            ),
+            mo.accordion(
+                {
+                    "How this chart differs from the paper's": mo.md(
+                        """
+                        The paper's own version of this chart stays flat
+                        before the switch. Ours, built from the authors' code
+                        and data, does not, and we could not find out why.
+                        """
+                    )
+                }
             ),
         ]
     )
@@ -528,31 +868,125 @@ def _(alt, checks, leads, mo):
                 f"""
                 ## A tool cannot work before it is installed
 
-                Our own test asks a simple question: does using a testing tool
-                *in half a year* tell us anything about a start-up's visits
-                *today*? If the tool were the only thing that changes, it
-                should not. It does: start-ups that will test in 26 weeks
-                already have about **{_lead["percent"]:.0%} more visits now**,
-                at the same tool use today. On the same weeks, the estimate for
-                the tool falls from {_before:.0%} to {_after:.0%}.
+                **Yet start-ups that will only test in half a year already
+                have {_lead["percent"]:.0%} more visits today.**
 
-                Two other stories give the same pattern: the tool is recorded a
-                little late, so future use stands in for use today, or a
-                start-up reworks its website before the tool goes in. Neither
-                explains why visits already rise a year before the switch, as
-                the chart above shows. Most likely, testing follows momentum,
-                and part of the paper's estimate is that momentum.
+                If the tool were the only thing that changes, testing in the
+                future should tell us nothing about visits now. Once we hold it
+                fixed, the estimate for the tool itself falls from
+                {_before:.0%} to {_after:.0%} on the same weeks. Most likely,
+                testing follows momentum, and part of the paper's estimate is
+                that momentum.
                 """
             ),
             _chart,
-            mo.md(_table),
+            mo.accordion(
+                {
+                    "Could something else explain this?": mo.md(
+                        """
+                        Two other stories give the same pattern: the tool is
+                        recorded a little late, so future use stands in for
+                        use today, or a start-up reworks its website before
+                        the tool goes in. Neither explains why visits already
+                        rise a year before the switch, as the chart above
+                        shows.
+                        """
+                    ),
+                    "The regression table": mo.md(_table),
+                }
+            ),
         ]
     )
     return
 
 
 @app.cell
-def _(mo):
+def _(checks, comparisons, mo):
+    _naive = comparisons.query("not firm_fe and not stack").iloc[0]
+    _firm = comparisons.query("firm_fe and not stack").iloc[0]
+    _main = comparisons.query("firm_fe and stack").iloc[0]
+    _growth = checks.iloc[1]
+    _same_weeks = checks.iloc[2]
+    _future = checks.iloc[3]
+    _steps = [
+        ("Testers against all other start-ups", "Nothing", _naive),
+        (
+            "Each start-up against itself",
+            "Lasting differences between start-ups",
+            _firm,
+        ),
+        (
+            "... with its other website technology held fixed "
+            "(**the paper's estimate**)",
+            "Other tools added along with the testing tool",
+            _main,
+        ),
+        (
+            "... and against its own growth path",
+            "Steady growth that was there anyway",
+            _growth,
+        ),
+        (
+            "... or with testing in half a year held fixed",
+            "Momentum before the tool arrives",
+            _future,
+        ),
+    ]
+    _table = "\n".join(
+        [
+            "| Comparison | What it takes out | More visits while testing |",
+            "| :-- | :-- | --: |",
+            *(
+                f"| {name} | {removes} | {row['percent']:+,.0%} |"
+                for name, removes, row in _steps
+            ),
+        ]
+    )
+    _numbers = "\n".join(
+        [
+            "| Comparison | Estimate | Standard error |",
+            "| :-- | --: | --: |",
+            *(
+                f"| {name.replace('**', '')} | {row['coef']:.3f} "
+                f"| ({row['std_err']:.3f}) |"
+                for name, _removes, row in _steps
+            ),
+            "",
+            "Regression coefficients on a logarithmic scale; the table above "
+            "turns them into percentages. Every comparison is between "
+            "start-ups in the same calendar week, and the standard errors "
+            "allow the weeks of one start-up to be related.",
+        ]
+    )
+    mo.vstack(
+        [
+            mo.md(
+                f"""
+                ## The bottom line: what is left of the {_main["percent"]:.0%}?
+
+                **Each step towards a fairer comparison shrinks the effect,
+                from {_naive["percent"]:,.0%} down to about
+                {_future["percent"]:.0%}.**
+                """
+            ),
+            mo.md(_table),
+            mo.md(
+                f"""
+                The last row can only use weeks whose following half year is in
+                the data; on those weeks the paper's comparison gives
+                {_same_weeks["percent"]:.0%}. Neither of the last two rows is
+                proof, but both point the same way: read the paper's
+                {_main["percent"]:.0%} as the most the tool could do.
+                """
+            ),
+            mo.accordion({"The regression numbers behind this table": mo.md(_numbers)}),
+        ]
+    )
+    return
+
+
+@app.cell
+def _(mo, part):
     comparison = mo.ui.radio(
         options={
             "Testers against everyone": "across",
@@ -571,14 +1005,16 @@ def _(mo):
     )
     mo.vstack(
         [
+            part(3, "Try it yourself"),
             mo.md(
                 """
                 ## Build your own estimate
 
+                **The answer depends on the comparison. Choose yours and see
+                where it lands among all 24 we ran.**
+
                 Every estimate rests on choices: whom to compare with whom, and
-                what to hold fixed. We ran all 24 combinations of the four
-                choices below on the authors' data. Make your own, and see
-                where it lands among all of them.
+                what to hold fixed.
                 """
             ),
             comparison,
@@ -740,18 +1176,15 @@ def _(
             _chart,
             mo.md(
                 f"""
-                Comparing testers with everyone else gives mostly huge numbers,
-                which is why the paper compares each start-up with itself.
-                Among the 16 estimates that do, the effect ranges from
-                {_signed(_within["percent"].min())} to
-                {_signed(_within["percent"].max())}. Once the rest of the
-                website technology is held fixed, every choice that takes
-                momentum into account (the growth path or future testing) lands
-                between {_signed(_momentum["percent"].min())} and
+                **What to look for.** Once the rest of the website technology
+                is held fixed, every choice that takes momentum into account
+                (the growth path or future testing) lands between
+                {_signed(_momentum["percent"].min())} and
                 {_signed(_momentum["percent"].max())}, well below the paper's
-                {_signed(_paper["percent"])}. The {len(_capped)} triangles on the
-                top edge are estimates above +100%, the largest
-                {_capped.max():+,.0%}; hover over a mark for its details.
+                {_signed(_paper["percent"])}. Comparing testers with everyone
+                else gives mostly huge numbers: the {len(_capped)} triangles on
+                the top edge are estimates above +100%, the largest
+                {_capped.max():+,.0%}. Hover over a mark for its details.
                 """
             ),
         ]
@@ -788,13 +1221,15 @@ def _(mo):
                 """
                 ## Try it: how momentum fools the comparison
 
+                **A tool that does nothing can still look useful, if growing
+                start-ups are the ones that pick it up.**
+
                 Here you are in charge of the truth. Your browser invents 400
-                start-ups and follows them for two years. Each one grows or
-                shrinks at its own pace, with good and bad stretches. You set
-                how much a testing tool really adds, and how much start-ups on a
-                good stretch are drawn to a tool. Then the page estimates the
-                effect the way the paper does, and the way our check does, and
-                compares both with the truth you chose.
+                start-ups and follows them for two years, with good and bad
+                stretches. You set how much a testing tool really adds, and how
+                much start-ups on a good stretch are drawn to it. The page then
+                estimates the effect the way the paper does, and the way our
+                check does.
                 """
             ),
             true_effect,
@@ -893,7 +1328,7 @@ def _(alt, mo, pd, redraw, selection, true_effect):
             x=alt.X(
                 "percent:Q",
                 title="More visits while testing",
-                axis=alt.Axis(format=".0%"),
+                axis=alt.Axis(format=".0%", values=[-0.1, 0, 0.1, 0.2, 0.3, 0.4, 0.5]),
                 scale=_scale,
             ),
             color=alt.Color(
@@ -943,10 +1378,8 @@ def _(alt, mo, pd, redraw, selection, true_effect):
             mo.md(
                 f"""
                 {_testers:.0%} of the invented start-ups use a tool by the end.
-                {_reading} Set the tool's true effect to zero and the pull to
-                its maximum: the paper's comparison still finds a clear gain,
-                from momentum alone. This is a made-up world, not the paper's
-                data, but it is the pattern our checks found there.
+                {_reading} This is a made-up world, not the paper's data, but
+                it is the pattern our checks found there.
                 """
             ),
         ]
@@ -955,60 +1388,7 @@ def _(alt, mo, pd, redraw, selection, true_effect):
 
 
 @app.cell
-def _(alt, brackets, mo):
-    # Changes in a probability, so shown in percentage points.
-    _points = brackets.assign(
-        **{column: 100 * brackets[column] for column in ("coef", "ci_low", "ci_high")}
-    )
-    _base = alt.Chart(_points).encode(
-        y=alt.Y("bracket:N", sort=None, title="Visits in a week"),
-    )
-    _chart = (
-        _base.mark_rule(strokeWidth=2, color="#888").encode(
-            x=alt.X(
-                "ci_low:Q",
-                title="Change in the chance, percentage points",
-                axis=alt.Axis(format="+.1f"),
-            ),
-            x2="ci_high:Q",
-        )
-        + _base.mark_point(filled=True, size=70, color="#d6604d").encode(
-            x="coef:Q",
-            tooltip=[
-                alt.Tooltip("bracket:N", title="Visits"),
-                alt.Tooltip("coef:Q", title="Percentage points", format="+.1f"),
-            ],
-        )
-        + alt.Chart().mark_rule(color="#999", strokeDash=[4, 4]).encode(x=alt.datum(0))
-    ).properties(
-        width="container",
-        height=220,
-        description=(
-            "Dot chart by weekly visits: testing weeks are more often weeks "
-            "with no visits or with 5,000 or more, and less often in between."
-        ),
-    )
-    mo.vstack(
-        [
-            mo.md(
-                """
-                ## Testing weeks are more often extreme
-
-                Weeks with A/B testing are more likely to be weeks with no
-                visits at all, and more likely to be weeks with 5,000 visits or
-                more. The middle thins out. The paper reads this as testing
-                helping start-ups find out faster whether an idea works: good
-                ideas get scaled, bad ones get dropped.
-                """
-            ),
-            _chart,
-        ]
-    )
-    return
-
-
-@app.cell
-def _(checks, comparisons, iv, leads, mo, omitted):
+def _(checks, comparisons, iv, leads, mo, omitted, part):
     _ovb = omitted.set_index("part")["coef"]
     _main = comparisons.query("firm_fe and stack").iloc[0]
     _naive = comparisons.query("not firm_fe and not stack").iloc[0]
@@ -1019,7 +1399,7 @@ def _(checks, comparisons, iv, leads, mo, omitted):
     _questions = [
         (
             f"""
-            **Question 1 [6 points].** Without start-up fixed effects, the
+            **Question 1 [8 points].** Without start-up fixed effects, the
             coefficient on A/B testing is {_naive["coef"]:.3f}: testers have
             about {_naive["percent"] + 1:.0f} times as many visits. With them,
             it falls to {_firm["coef"]:.3f}.
@@ -1040,6 +1420,12 @@ def _(checks, comparisons, iv, leads, mo, omitted):
             *"Start-up fixed effects remove all omitted variable bias, so the
             remaining {_main["coef"]:.3f} in the paper's main specification is
             causal."*
+
+            (d) [2 points] A friend who knows some econometrics says: *"You
+            should estimate this by random effects instead. It uses the
+            variation across start-ups too, so it is more efficient."* Do you
+            agree? Name the assumption random effects adds and say whether the
+            numbers above support it.
             """,
             rf"""
             (a) If the true model contains a start-up characteristic $w_i$
@@ -1068,6 +1454,19 @@ def _(checks, comparisons, iv, leads, mo, omitted):
             start-up. Anything that changes over time and moves both tool use
             and visits, a funding round, a new marketing hire, a product
             launch, still biases the estimate.
+
+            (d) Disagree. Random effects is more efficient only if its extra
+            assumption holds: the start-up effect $\alpha_i$ is uncorrelated
+            with the regressors, here with A/B testing in every week. The
+            numbers reject that. Absorbing $\alpha_i$ moves the coefficient
+            from {_naive["coef"]:.3f} to {_firm["coef"]:.3f}, so $\alpha_i$ is
+            strongly correlated with testing, and random effects, which leans
+            on the variation across start-ups, would be biased towards the
+            pooled estimate. A Hausman test compares the two estimators
+            formally. An efficient estimate of the wrong number is no gain.
+            Whichever estimator, the standard errors must allow the errors of
+            one start-up to be correlated over time, as the clustered ones on
+            this page do.
             """,
         ),
         (
@@ -1184,9 +1583,10 @@ def _(checks, comparisons, iv, leads, mo, omitted):
     ]
     mo.vstack(
         [
+            part(4, "Test yourself"),
             mo.md(
                 """
-                ## Test yourself
+                ## Three exam questions
 
                 Three questions in the style of the Empirical Methods exam at
                 the University of Zurich, from easier to harder. Each one
