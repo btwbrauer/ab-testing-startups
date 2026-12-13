@@ -23,6 +23,9 @@ __generated_with = "0.25.1"
 app = marimo.App(
     width="medium",
     app_title="Does A/B testing help start-ups grow?",
+    # Relative to the working directory, not to this file: `marimo export`
+    # hands the template the bare file name. Run the export from the root.
+    html_head_file="site/head.html",
 )
 
 
@@ -274,7 +277,7 @@ def _(comparisons, mo):
 
 
 @app.cell
-def _(alt, comparisons, firm_fe, mo, stack):
+def _(alt, comparisons, facts, firm_fe, mo, stack):
     _names = {
         (False, False): "Testers against everyone",
         (False, True): "Testers against everyone, technology fixed",
@@ -296,11 +299,15 @@ def _(alt, comparisons, firm_fe, mo, stack):
         .encode(
             x=alt.X(
                 "percent:Q",
-                title="More visits in weeks with A/B testing",
+                title=["More visits in weeks", "with A/B testing"],
                 axis=alt.Axis(format="%"),
             ),
             y=alt.Y(
-                "comparison:N", sort=None, title=None, axis=alt.Axis(labelLimit=300)
+                "comparison:N",
+                sort=None,
+                title=None,
+                # The long names break after the comma instead of being cut.
+                axis=alt.Axis(labelExpr="split(datum.label, ', ')", labelLimit=0),
             ),
             color=alt.condition(
                 alt.datum.selected, alt.value("#b2182b"), alt.value("#d9d9d9")
@@ -326,6 +333,8 @@ def _(alt, comparisons, firm_fe, mo, stack):
     _bars = (_bars + _values).properties(
         width="container",
         height=180,
+        # Room for the longest bar's label, which a phone would cut off.
+        padding={"left": 5, "top": 5, "right": 35, "bottom": 5},
         description=(
             "Bar chart: the estimated gain in visits under four "
             "comparisons; the selected one is red."
@@ -351,7 +360,7 @@ def _(alt, comparisons, firm_fe, mo, stack):
             "standard error: the estimate is likely within about two of them "
             "of the truth. The second row is column 2 of the paper's Table 2 "
             "as its label describes it; the authors' code estimates a "
-            "different model there (0.190).",
+            f"different model there ({facts['table_2_column_2']:.3f}).",
         ]
     )
     mo.vstack(
@@ -383,7 +392,7 @@ def _(alt, brackets, mo):
         _base.mark_rule(strokeWidth=2, color="#888").encode(
             x=alt.X(
                 "ci_low:Q",
-                title="Change in the chance of such a week (percentage points)",
+                title=["Change in the chance of such a week", "(percentage points)"],
                 axis=alt.Axis(format="+.1f"),
             ),
             x2="ci_high:Q",
@@ -1473,7 +1482,7 @@ def _(checks, comparisons, iv, leads, mo, omitted, part):
             rf"""
             **Question 2 [8 points].** The paper's main specification is
             $\log(\text{{visits}}_{{it}} + 1) = \beta\,AB_{{it}} + \theta\,
-            \text{{stack}}_{{it}} + \alpha_i + \lambda_t + \varepsilon_{{it}}$.
+            \text{{stack}}_{{it}} + \alpha_i + \lambda_t + \varepsilon_{{it}}.$
 
             (a) [3 points] State the assumption on $\varepsilon_{{it}}$ under
             which the fixed effects estimator of $\beta$ is unbiased, and

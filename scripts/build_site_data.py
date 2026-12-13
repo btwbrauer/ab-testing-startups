@@ -244,12 +244,18 @@ def events() -> pd.DataFrame:
 
 
 def facts(panel: pd.DataFrame) -> pd.DataFrame:
-    """Count what the site's text quotes about the sample."""
+    """Collect the single numbers the site's text quotes.
+
+    The sample counts, and the coefficient the authors' code estimates for
+    column 2 of Table 2, which the site names next to the specification the
+    column's label describes.
+    """
     ever_tested = panel.groupby("firm_id")[koning.TREATMENT].max()
     values = {
         "start_ups": float(panel["firm_id"].nunique()),
         "weeks": float(panel["week_id"].nunique()),
         "ever_tested_share": float(ever_tested.mean()),
+        "table_2_column_2": koning.TABLE_2[1].fit(panel)[koning.TREATMENT].coef,
     }
     return pd.DataFrame({"fact": list(values), "value": list(values.values())})
 
