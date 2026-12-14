@@ -1,4 +1,4 @@
-# 🧪 Does A/B testing help start-ups grow? Koning, Hasan and Chatterji (2022), <br><sub>replicated by Brauer Björn, Frey Xaver and Helmus Noé </sub>
+# 🧪 Does A/B testing help start-ups grow? Koning,<br><sub> Hasan and Chatterji (2022), replicated by Brauer Björn, Frey Xaver and Helmus Noé </sub>
 
 [![CI](https://github.com/btwbrauer/ab-testing-startups/actions/workflows/ci.yml/badge.svg)](https://github.com/btwbrauer/ab-testing-startups/actions/workflows/ci.yml)
 
